@@ -40,10 +40,15 @@ void exports_bind(HMODULE real_module, const TCHAR *dll_filename) {
 	self = (HMODULE)mbi.AllocationBase;
 	for (i = 0; i < export_count; ++i) {
 		const export_entry *entry = &export_table[i];
-		void *target = (void *)GetProcAddress(real_module, entry->name);
-		unsigned char *slot = (unsigned char *)GetProcAddress(self, entry->name);
-		if (slot) write_thunk(slot, target);
-		if (entry->ordinal && dll_name_matches(dll_filename, entry->dll)) {
+		int match = entry->ordinal && dll_name_matches(dll_filename, entry->dll);
+		void *target = entry->name ? (void *)GetProcAddress(real_module, entry->name) : NULL;
+		unsigned char *slot;
+		if (!target && match) target = (void *)GetProcAddress(real_module, (LPCSTR)(size_t)entry->ordinal);
+		if (entry->name) {
+			slot = (unsigned char *)GetProcAddress(self, entry->name);
+			if (slot && (target || !slot[0])) write_thunk(slot, target);
+		}
+		if (match) {
 			slot = (unsigned char *)GetProcAddress(self, (LPCSTR)(size_t)entry->ordinal);
 			if (slot) write_thunk(slot, target);
 		}

@@ -21,4 +21,7 @@ $CC -Isrc -Isrc/dll -Wall -Wextra -march=i486 -D_WIN32_WINNT=0x0400 -DWINVER=0x0
 	obj/*.o \
 	$LDFLAGS
 
+${HOSTCC:-cc} -O2 -o obj/ordfix tools/ordfix.c
+obj/ordfix "bin/$OUT.dll"
+
 rm -f bin/$OUT.def || true

@@ -10,7 +10,6 @@
 	#include <stdio.h>
 	#include <stdarg.h>
 	#include <tchar.h>
-	#include <io.h>
 	#include "utils.h"
 	
 	#ifndef ASI_LOADER_EXPORT
@@ -71,8 +70,8 @@ FUNC(int load_asi(TCHAR * path),{
 })
 
 FUNC(void load_asis_from_dir(TCHAR * dir),{
-	struct _tfinddata_t fileinfo;
-	intptr_t handle;
+	WIN32_FIND_DATA fileinfo;
+	HANDLE handle;
 	
 	DWORD attr = GetFileAttributes(dir);
 	if (
@@ -89,20 +88,21 @@ FUNC(void load_asis_from_dir(TCHAR * dir),{
 	SetCurrentDirectory(dir);
 	GetCurrentDirectory(MAX_PATH - 2,script_dir);
 	
-	handle = _tfindfirst(TEXT("*.asi"), &fileinfo);
-	if (handle == -1) {
+	handle = FindFirstFile(TEXT("*.asi"), &fileinfo);
+	if (handle == INVALID_HANDLE_VALUE) {
 		SetCurrentDirectory(old_cd);
 		return;
 	}
 	
 	do {
-		if (!(fileinfo.attrib & _A_SUBDIR)) {
+		TCHAR *ext = _tcsrchr(fileinfo.cFileName, TEXT('.'));
+		if (!(fileinfo.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) && ext && !_tcsicmp(ext, TEXT(".asi"))) {
 			SetCurrentDirectory(script_dir);
-			load_asi(fileinfo.name);
+			load_asi(fileinfo.cFileName);
 		}
-	} while (_tfindnext(handle, &fileinfo) == 0);
+	} while (FindNextFile(handle, &fileinfo));
 	
-	_findclose(handle);
+	FindClose(handle);
 	SetCurrentDirectory(old_cd);
 })
 

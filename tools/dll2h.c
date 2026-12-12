@@ -3,6 +3,7 @@
 #include <tchar.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <io.h>
 #include <fcntl.h>
 
@@ -37,12 +38,16 @@ static int emit(const unsigned char *b, unsigned long len, FILE *o) {
 	unsigned long e = rva2off(b, len, so, nsec, rd32(b + dd));
 	if (!e || e + 0x24 > len) return -1;
 
+	unsigned long nf = rd32(b + e + 0x14);
 	unsigned long cnt = rd32(b + e + 0x18);
 	unsigned long base = rd32(b + e + 0x10);
 	unsigned long no = rva2off(b, len, so, nsec, rd32(b + e + 0x20));
 	unsigned long oo = rva2off(b, len, so, nsec, rd32(b + e + 0x24));
 	unsigned long dn = rva2off(b, len, so, nsec, rd32(b + e + 0x0C));
-	if (!no || !oo) return -1;
+	unsigned long at = rva2off(b, len, so, nsec, rd32(b + e + 0x1C));
+	if (!no || !oo || !at) return -1;
+	unsigned char *named = calloc(nf ? nf : 1, 1);
+	if (!named) return -1;
 
 	if (dn && dn < len) {
 		const char *c;
@@ -56,8 +61,15 @@ static int emit(const unsigned char *b, unsigned long len, FILE *o) {
 	for (i = 0; i < cnt; ++i) {
 		if (no + i * 4 + 4 > len || oo + i * 2 + 2 > len) break;
 		unsigned long s = rva2off(b, len, so, nsec, rd32(b + no + i * 4));
-		if (s && s < len) { fprintf(o, "\tFWD(%lu, %s)\n", base + rd16(b + oo + i * 2), (const char *)(b + s)); ++w; }
+		unsigned idx = rd16(b + oo + i * 2);
+		if (idx < nf) named[idx] = 1;
+		if (s && s < len && strcmp((const char *)(b + s), "DllMain")) { fprintf(o, "\tFWD(%lu, %s)\n", base + idx, (const char *)(b + s)); ++w; }
 	}
+	for (i = 0; i < nf; ++i) {
+		if (at + i * 4 + 4 > len) break;
+		if (!named[i] && rd32(b + at + i * 4)) { fprintf(o, "\tORD(%lu)\n", base + i); ++w; }
+	}
+	free(named);
 	return w;
 }
 

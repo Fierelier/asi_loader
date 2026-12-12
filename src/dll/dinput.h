@@ -1,9 +1,9 @@
 #undef dllname
 #define dllname "dinput.dll"
-	FWD(0, DirectInputCreateA)
-	FWD(0, DirectInputCreateEx)
-	FWD(0, DirectInputCreateW)
-	FWD(0, DllCanUnloadNow)
-	FWD(0, DllGetClassObject)
-	FWD(0, DllRegisterServer)
-	FWD(0, DllUnregisterServer)
+	FWD(1, DirectInputCreateA)
+	FWD(2, DirectInputCreateEx)
+	FWD(3, DirectInputCreateW)
+	FWD(4, DllCanUnloadNow)
+	FWD(5, DllGetClassObject)
+	FWD(6, DllRegisterServer)
+	FWD(7, DllUnregisterServer)
