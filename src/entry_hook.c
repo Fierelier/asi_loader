@@ -10,12 +10,18 @@
 	#include <stdio.h>
 	#include <tchar.h>
 	#include "asi_loader.h"
+	
+	#ifdef _WIN64
+		#define ENTRY_PATCH_SIZE 12
+	#else
+		#define ENTRY_PATCH_SIZE 5
+	#endif
 #endif
 #define FIVEHEAD
 #include "entry_hook.h"
 
 // VARIABLES, TABLES, FUNCTIONS, ...
-VAR(BYTE entry_orig_bytes[5],);
+VAR(BYTE entry_orig_bytes[ENTRY_PATCH_SIZE],);
 VAR(BYTE *entry_point_addr,= NULL);
 VAR(void (*entry_point_callback)(void),= NULL);
 
@@ -40,16 +46,16 @@ FUNC(void install_entry_point_hook(void (*callback)(void)),{
 	entry_point_callback = callback;
 	memcpy(entry_orig_bytes, entry_point_addr, sizeof(entry_orig_bytes));
 	
-	BYTE patch[5];
-	patch[0] = 0xE9;
+	BYTE patch[ENTRY_PATCH_SIZE];
 	#ifdef _WIN64
-		INT64 rel = (BYTE *)entry_point_trampoline - (entry_point_addr + sizeof(patch));
-		if (rel > 0x7FFFFFFFLL || rel < -0x80000000LL) {
-			asi_log(TEXT("[ASI Loader] ERROR: entry point out of 32-bit jmp range!\n"));
-			return;
-		}
-		*(DWORD *)(patch + 1) = (DWORD)rel;
+		void *target = (void *)entry_point_trampoline;
+		patch[0] = 0x48;
+		patch[1] = 0xB8;
+		memcpy(patch + 2, &target, sizeof(target));
+		patch[10] = 0xFF;
+		patch[11] = 0xE0;
 	#else
+		patch[0] = 0xE9;
 		*(DWORD *)(patch + 1) = (DWORD)((BYTE *)entry_point_trampoline - (entry_point_addr + sizeof(patch)));
 	#endif
 	
