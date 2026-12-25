@@ -19,11 +19,11 @@ for i in *.c; do
 	o="${i%.c}.o"
 	odir="$(dirname "$o")"
 	mkdir -p "../obj/$odir"
-	$CC -c -o "../obj/$o" -I. -Idll -Wall -Wextra -march=i486 -D_WIN32_WINNT=0x0400 -DWINVER=0x0400 $CFLAGS "$i"
+	$CC -c -o "../obj/$o" -I. -Idll -Wall -Wextra -march=i386 -D_WIN32_WINNT=0x0400 -DWINVER=0x0400 $CFLAGS "$i"
 done
 cd ..
 
-$CC -Isrc -Isrc/dll -Wall -Wextra -march=i486 -D_WIN32_WINNT=0x0400 -DWINVER=0x0400 $CFLAGS \
+$CC -Isrc -Isrc/dll -Wall -Wextra -march=i386 -D_WIN32_WINNT=0x0400 -DWINVER=0x0400 $CFLAGS \
 	-shared -o "bin/$OUT.dll" \
 	obj/*.o \
 	$LDFLAGS
