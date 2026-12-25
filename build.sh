@@ -5,6 +5,13 @@ set -e
 : ${LDFLAGS:="-static-libgcc -static-libstdc++"}
 : ${OUT:=asi_loader}
 
+if [ "$HOSTCC" = "" ]; then
+	HOSTCC="$CC"
+	command -v gcc >/dev/null 2>&1 && HOSTCC=gcc
+	command -v cc >/dev/null 2>&1 && HOSTCC=cc
+	echo "Warning! HOSTCC is not set, using: $HOSTCC"
+fi
+
 mkdir -p bin obj
 
 cd src
@@ -21,7 +28,7 @@ $CC -Isrc -Isrc/dll -Wall -Wextra -march=i486 -D_WIN32_WINNT=0x0400 -DWINVER=0x0
 	obj/*.o \
 	$LDFLAGS
 
-${HOSTCC:-cc} -O2 -o obj/ordfix tools/ordfix.c
+$HOSTCC -O2 -o obj/ordfix tools/ordfix.c
 obj/ordfix "bin/$OUT.dll"
 
 rm -f bin/$OUT.def || true
